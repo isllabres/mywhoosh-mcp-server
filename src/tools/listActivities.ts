@@ -4,16 +4,18 @@ import { MyWhooshClient } from '../clients/mywhoosh.js';
 import { asMcpError, McpError } from './utils/toolHelpers.js';
 
 export const method = 'listActivities';
-export const description = `List the rides (activities) the user has recorded in MyWhoosh, newest first, one page at a time.
+export const description = `List the rides (activities) the user has recorded in MyWhoosh, newest first, 10 per page (MyWhoosh's fixed page size).
 
-Each entry has id, name, sportType, startTime (ISO 8601), distance, duration, avgHeartRate and activityFileId. Pass activityFileId to downloadActivityFile to get the ride's .fit file; entries with downloadable = false have no file.
-Returns {page, limit, count, activities: [...]}. When count is below limit there are no more pages.
+Each entry has id, name, sportType, startTime (ISO 8601, UTC), distance (km), duration (hh:mm:ss.sss), avgHeartRate and activityFileId. Pass activityFileId to downloadActivityFile to get the ride's .fit file; entries with downloadable = false have no file.
+Returns {page, pageSize, count, hasMore, activities: [...]}. hasMore is false once a page comes back with fewer than 10 rides, or empty past the last page.
 
 Use it to find a specific ride (by date or name) before downloading it. For power analysis of rides already synced elsewhere (Strava, Garmin), those connectors may be simpler; this is the source of truth for what MyWhoosh recorded.`;
 export const parameters = z.object({
-  page: z.number().int().positive().default(1).describe('Page number, starting at 1 (newest rides first)'),
-  limit: z.number().int().min(1).max(50).default(20).describe('Rides per page, 1-50 (default 20)'),
+  page: z.number().int().positive().default(1).describe('Page number, starting at 1 (newest rides first, 10 rides per page)'),
 });
+
+// MyWhoosh ignores any page size sent and always returns up to 10 rides per page.
+const PAGE_SIZE = 10;
 
 type RawActivity = Record<string, unknown>;
 
@@ -66,6 +68,11 @@ export function normalizeActivity(item: RawActivity) {
   };
 }
 
+function pageResult(page: number, activities: ReturnType<typeof normalizeActivity>[]): CallToolResult {
+  const body = { page, pageSize: PAGE_SIZE, count: activities.length, hasMore: activities.length >= PAGE_SIZE, activities };
+  return { content: [{ type: 'text', text: JSON.stringify(body, null, 2) }] };
+}
+
 export async function handler(
   args: z.infer<typeof parameters>,
   extra: { client: MyWhooshClient }
@@ -77,20 +84,19 @@ export async function handler(
     const response = await extra.client.post('/rider/profile/activities', {
       baseUrl: 'SERVICE14_V2',
       headers: { 'User-ID': whooshId },
-      body: JSON.stringify({ page: args.page, limit: args.limit, sortDate: 'DESC' }),
+      body: JSON.stringify({ page: args.page, sortDate: 'DESC' }),
     });
 
+    // Past the last page MyWhoosh answers {error: true, message: "Activities not found"}: an empty page, not a failure.
+    const message = String((response as any)?.message ?? '');
+    if ((response as any)?.error === true && /not found/i.test(message)) {
+      return pageResult(args.page, []);
+    }
     if ((response as any)?.error === true) {
       throw new McpError(-32603, `MyWhoosh refused the activities request: ${(response as any)?.message ?? 'no message'}`);
     }
 
-    const activities = extractResults(response).map(normalizeActivity);
-    return {
-      content: [{
-        type: 'text',
-        text: JSON.stringify({ page: args.page, limit: args.limit, count: activities.length, activities }, null, 2),
-      }],
-    };
+    return pageResult(args.page, extractResults(response).map(normalizeActivity));
   } catch (e) {
     if (e instanceof McpError) throw e;
     throw asMcpError(e);

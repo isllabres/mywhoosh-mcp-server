@@ -6,7 +6,7 @@ import { asMcpError, McpError } from './utils/toolHelpers.js';
 export const method = 'downloadActivityFile';
 export const description = `Get the original .fit file of a ride recorded in MyWhoosh. Take activityFileId from listActivities.
 
-By default it returns {activityFileId, downloadUrl, expiresInSeconds}: a pre-signed storage link to the .fit file. It expires quickly and gives access to the file to whoever holds it, so use it right away (for example with curl in a shell) and never share it.
+By default it returns {activityFileId, downloadUrl, expiresInSeconds}: a pre-signed storage link to the .fit file. It expires after about 60 seconds (see expiresInSeconds) and gives access to the file to whoever holds it, so fetch it immediately (for example with curl in a shell), never share it, and call this tool again for a fresh link if it has expired.
 With includeFile: true it also downloads the file (up to 20 MB) and returns it embedded as a binary resource (mimeType application/vnd.ant.fit), after checking that it really is a FIT file. Only ask for the embedded file when your client can store or process binary resources; it can be several hundred KB.`;
 export const parameters = z.object({
   activityFileId: z.string().min(1).max(500).describe('activityFileId of the ride, as returned by listActivities'),
@@ -47,7 +47,8 @@ export function checkFitHeader(bytes: Uint8Array): string | null {
 }
 
 async function fetchFit(url: string): Promise<Uint8Array> {
-  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(60000) });
+  // 'manual' so a redirect is never followed (Workers has no 'error' mode); any 3xx fails the ok check.
+  const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(60000) });
   if (!response.ok) {
     throw new McpError(-32603, `Storage returned HTTP ${response.status} for the .fit file; request a new link`);
   }
