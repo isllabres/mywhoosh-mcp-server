@@ -105,6 +105,7 @@ A custom domain can be attached under the Worker's Settings → Domains & Routes
 
 - **Custom workouts**: upload, update and delete structured power workouts (ramps, steady blocks, intervals, free-ride steps with messages).
 - **Calendar**: schedule workouts, events and free rides on your MyWhoosh calendar, list what is scheduled in a date range, and delete tasks.
+- **Ride history**: list the rides recorded in MyWhoosh and download each one's original `.fit` file.
 - **Player data**: profile, FTP, achievements, trophies and jerseys, distance statistics, friends, ghost rides, season pass and mission progress.
 - **Game data**: events, routes, leaderboards, shop and garage items, coaches, group workouts, bots and server status.
 - **Account**: log in, register an account, redeem coupons and update the player profile.
@@ -112,7 +113,7 @@ A custom domain can be attached under the Worker's Settings → Domains & Routes
 
 ## Available tools
 
-47 tools. All of them need an authenticated MyWhoosh session (see `MYWHOOSH_USERNAME`/`MYWHOOSH_PASSWORD`, or call `login`) except `login`, `registerUser`, `getMaintenanceStatus` and `getEnvironmentByAppVersion`. Parameters marked with `?` are optional.
+49 tools. All of them need an authenticated MyWhoosh session (see `MYWHOOSH_USERNAME`/`MYWHOOSH_PASSWORD`, or call `login`) except `login`, `registerUser`, `getMaintenanceStatus` and `getEnvironmentByAppVersion`. Parameters marked with `?` are optional.
 
 ### Account
 
@@ -135,6 +136,13 @@ A custom domain can be attached under the Worker's Settings → Domains & Routes
 | `downloadCalendarWorkouts` | Download the player's calendar workouts. | none |
 | `getGroupWorkouts` | Get the list of available group workouts. | none |
 | `getVOD` | Get video-on-demand content for workouts. | none |
+
+### Ride history
+
+| Tool | Description | Parameters |
+|---|---|---|
+| `listActivities` | Rides recorded in MyWhoosh, newest first, 10 per page, with `activityFileId` for the download. | `page?` |
+| `downloadActivityFile` | Pre-signed link to a ride's `.fit` file (expires after about 60 s), or the file itself embedded as a binary resource. | `activityFileId`, `includeFile?` |
 
 ### Calendar tasks
 
