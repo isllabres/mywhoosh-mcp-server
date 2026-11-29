@@ -3,6 +3,7 @@ import type { ToolModule } from './types.js';
 import * as createTask from './createTask.js';
 import * as deleteCustomWorkout from './deleteCustomWorkout.js';
 import * as deleteTask from './deleteTask.js';
+import * as downloadActivityFile from './downloadActivityFile.js';
 import * as downloadCalendarWorkouts from './downloadCalendarWorkouts.js';
 import * as downloadCustomWorkoutsFromS3 from './downloadCustomWorkoutsFromS3.js';
 import * as downloadFavoriteWorkouts from './downloadFavoriteWorkouts.js';
@@ -42,6 +43,7 @@ import * as getServerTime from './getServerTime.js';
 import * as getTreasureHunt from './getTreasureHunt.js';
 import * as getVOD from './getVOD.js';
 import * as getWorldRoutePlayerCount from './getWorldRoutePlayerCount.js';
+import * as listActivities from './listActivities.js';
 import * as login from './login.js';
 import * as redeemCoupon from './redeemCoupon.js';
 import * as registerUser from './registerUser.js';
@@ -52,6 +54,7 @@ export const tools: ToolModule[] = [
   createTask,
   deleteCustomWorkout,
   deleteTask,
+  downloadActivityFile,
   downloadCalendarWorkouts,
   downloadCustomWorkoutsFromS3,
   downloadFavoriteWorkouts,
@@ -91,6 +94,7 @@ export const tools: ToolModule[] = [
   getTreasureHunt,
   getVOD,
   getWorldRoutePlayerCount,
+  listActivities,
   login,
   redeemCoupon,
   registerUser,
